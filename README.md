@@ -25,6 +25,7 @@ ml-project/
 │   ├── eda.py                     exploratory data analysis (script)
 │   ├── preprocessing.py           cleaning, split, ColumnTransformer
 │   ├── train.py                   cross-validation, model selection, test evaluation (script)
+│   ├── charts_fa.py               Persian versions of the presentation charts
 │   └── evaluate.py                metrics, metric self-check, charts
 ├── results/                       generated metrics, charts and the trained model
 ├── docs/
@@ -114,6 +115,7 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/bank_churn_analysi
 | `results/best_model.joblib` | The trained pipeline (preprocessing + model) |
 | `presentation/Bank_Customer_Churn_Presentation.pptx` | The presentation, built from the real results |
 | `presentation/Bank_Customer_Churn_Presentation_FA.pptx` | The same presentation in Persian (right-to-left) |
+| `results/figures_fa/` | Persian versions of the charts used in the Persian deck |
 
 The random seed is `42` (`src/config.py`), so every run gives the same results.
 

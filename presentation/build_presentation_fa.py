@@ -9,13 +9,16 @@ Output: presentation/Bank_Customer_Churn_Presentation_FA.pptx
 This script reuses the drawing helpers of build_presentation.py and switches
 them to right-to-left (RTL) mode. Slide layouts are mirrored, so text and
 diagrams read from right to left. All numbers are read from results/, exactly
-like the English deck. The charts are the same PNG files, so their labels
-stay in English.
+like the English deck. The charts are redrawn with Persian labels by
+src/charts_fa.py (run automatically) and saved to results/figures_fa/. If they
+cannot be created, the English charts from results/figures/ are used instead.
 
 Font: Tahoma is used because it contains Persian letters and is available
 on Windows and macOS. If you prefer another installed Persian font (for
 example "B Nazanin" or "Vazirmatn"), change PERSIAN_FONT below.
 """
+
+import sys
 
 from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE
@@ -25,8 +28,11 @@ from pptx.util import Inches
 import build_presentation as bp
 from build_presentation import (
     AMBER_LINE, BLUE, DARK, GREY, LIGHT, LIGHT_TEAL, NAVY, ORANGE, TEAL, WHITE,
-    add_arrow, add_box, add_stat_card, add_table, add_text, image_or_placeholder,
+    add_arrow, add_box, add_stat_card, add_table, add_text,
 )
+
+sys.path.insert(0, str(bp.PROJECT_ROOT / "src"))
+import charts_fa  # noqa: E402  (needs the src/ folder on the import path)
 
 PERSIAN_FONT = "Tahoma"
 OUTPUT_PATH = bp.PROJECT_ROOT / "presentation" / "Bank_Customer_Churn_Presentation_FA.pptx"
@@ -62,6 +68,15 @@ def fa_int(value):
 
 def fa_pct(value, digits=1):
     return "n/a" if value in (None, "") else fa(f"{float(value) * 100:.{digits}f}%")
+
+
+def image_or_placeholder(slide, filename, x, y, w, h, what):
+    """Use the Persian chart if it exists, otherwise the English one."""
+    persian_chart = charts_fa.FIGURES_FA_DIR / filename
+    if persian_chart.exists():
+        bp.add_image_fit(slide, persian_chart, x, y, w, h)
+    else:
+        bp.image_or_placeholder(slide, filename, x, y, w, h, what)
 
 
 def model_fa(name):
@@ -498,6 +513,11 @@ def main():
     bp.FONT = PERSIAN_FONT
     bp.FONT_CS = PERSIAN_FONT
     bp.LANG = "fa-IR"
+
+    try:
+        charts_fa.main()
+    except Exception as error:  # e.g. the dataset CSV or a result file is missing
+        print(f"WARNING - Persian charts could not be created ({error}); using the English charts.")
 
     dataset_summary = bp.load_json("dataset_summary.json")
     split_summary = bp.load_json("split_summary.json")

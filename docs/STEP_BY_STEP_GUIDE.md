@@ -158,7 +158,7 @@ python presentation/build_presentation.py  # build the PowerPoint from the real 
 python presentation/build_presentation_fa.py  # optional: build the Persian (Farsi) version
 ```
 
-The Persian deck (`presentation/Bank_Customer_Churn_Presentation_FA.pptx`) has the same slides and numbers, laid out right to left. It uses the Tahoma font, which includes Persian letters and comes with Windows and macOS. To use another installed Persian font, such as B Nazanin or Vazirmatn, change `PERSIAN_FONT` at the top of `presentation/build_presentation_fa.py`. The charts are shared with the English deck, so their labels stay in English.
+The Persian deck (`presentation/Bank_Customer_Churn_Presentation_FA.pptx`) has the same slides and numbers, laid out right to left. It uses the Tahoma font, which includes Persian letters and comes with Windows and macOS. To use another installed Persian font, such as B Nazanin or Vazirmatn, change `PERSIAN_FONT` at the top of `presentation/build_presentation_fa.py`. Its charts are redrawn with Persian titles, labels and digits by `src/charts_fa.py`, which the builder runs automatically, and saved to `results/figures_fa/`. Metric names such as Accuracy and Recall stay in English. To redraw only the Persian charts, run `python src/charts_fa.py`.
 
 `train.py` prints its progress as Steps 1-8 and ends with `Done.`
 
