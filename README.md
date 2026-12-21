@@ -8,7 +8,7 @@ The project predicts whether a bank customer will leave the bank (`Exited = 1`) 
 - **Dataset:** [Kaggle: Churn Modelling / Bank Customer Churn Prediction](https://www.kaggle.com/kmalit/bank-customer-churn-prediction/data) (you download it yourself, see below)
 - **Method:** stratified 80/20 train-test split, then Stratified 5-Fold Cross-Validation on the training set. The model with the best mean CV F1-score is chosen and evaluated once on the untouched test set.
 
-Beginners should start with the **[step-by-step guide](docs/STEP_BY_STEP_GUIDE.md)**.
+Beginners should start with the **[step-by-step guide](docs/STEP_BY_STEP_GUIDE.md)** ([Persian version](docs/STEP_BY_STEP_GUIDE_FA.md)).
 
 ## Repository structure
 
@@ -30,6 +30,7 @@ ml-project/
 ├── results/                       generated metrics, charts and the trained model
 ├── docs/
 │   ├── STEP_BY_STEP_GUIDE.md      beginner guide: running and understanding the project
+│   ├── STEP_BY_STEP_GUIDE_FA.md   the same guide in Persian
 │   └── COURSE_MATERIAL_CHECK.md   which topics were verified in the course slides
 ├── report/
 │   ├── project_report.md          academic-style report
