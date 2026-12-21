@@ -19,6 +19,7 @@ from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.oxml.ns import qn
 from pptx.util import Inches, Pt
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -43,6 +44,12 @@ ORANGE = "E8684C"
 AMBER_FILL = "FFF4CC"
 AMBER_LINE = "E0A800"
 FONT = "Calibri"
+
+# Right-to-left settings. They stay off for the English deck; the Persian
+# builder (build_presentation_fa.py) switches them on.
+RTL = False          # write paragraphs right-to-left and right-align them
+FONT_CS = None       # font for "complex script" text such as Persian
+LANG = None          # language tag for text runs, e.g. "fa-IR"
 
 RUN_HINT = ("Run: python src/eda.py, then python src/train.py, "
             "then python presentation/build_presentation.py")
@@ -87,6 +94,31 @@ def style_run(run, size, color, bold=False, italic=False):
     run.font.bold = bold
     run.font.italic = italic
     run.font.color.rgb = rgb(color)
+    if FONT_CS or LANG:
+        properties = run._r.get_or_add_rPr()
+        if LANG:
+            properties.set("lang", LANG)
+        if FONT_CS:
+            # PowerPoint draws Persian/Arabic letters with the "cs" font.
+            complex_script = properties.find(qn("a:cs"))
+            if complex_script is None:
+                complex_script = properties.makeelement(qn("a:cs"), {})
+                properties.append(complex_script)
+            complex_script.set("typeface", FONT_CS)
+
+
+def set_paragraph_direction(paragraph, align, rtl=None):
+    """In an RTL deck, left alignment becomes right alignment.
+
+    `rtl` controls the reading direction of this paragraph (default: RTL).
+    Formulas in a Persian deck use rtl=False so they keep left-to-right order
+    but are still right-aligned with the Persian text around them.
+    """
+    if rtl if rtl is not None else RTL:
+        paragraph._p.get_or_add_pPr().set("rtl", "1")
+    if RTL and align == PP_ALIGN.LEFT:
+        align = PP_ALIGN.RIGHT
+    paragraph.alignment = align
 
 
 def write_paragraphs(text_frame, items, size=18, color=DARK, bold=False, align=PP_ALIGN.LEFT, space_after=6):
@@ -101,7 +133,7 @@ def write_paragraphs(text_frame, items, size=18, color=DARK, bold=False, align=P
         run = paragraph.add_run()
         run.text = text
         style_run(run, item.get("size", size), item.get("color", color), item.get("bold", bold), item.get("italic", False))
-        paragraph.alignment = item.get("align", align)
+        set_paragraph_direction(paragraph, item.get("align", align), item.get("rtl"))
         paragraph.space_after = Pt(item.get("space_after", space_after))
 
 
@@ -141,7 +173,7 @@ def add_box(slide, x, y, w, h, fill=None, line=None, shape=MSO_SHAPE.RECTANGLE, 
 
 
 def add_arrow(slide, x, y, w, h, direction="right", color=GREY):
-    shape = MSO_SHAPE.RIGHT_ARROW if direction == "right" else MSO_SHAPE.DOWN_ARROW
+    shape = {"right": MSO_SHAPE.RIGHT_ARROW, "left": MSO_SHAPE.LEFT_ARROW}.get(direction, MSO_SHAPE.DOWN_ARROW)
     return add_box(slide, x, y, w, h, fill=color, shape=shape)
 
 
@@ -185,7 +217,9 @@ def add_table(slide, data, x, y, w, h, col_widths=None, font_size=14, highlight_
             cell.vertical_anchor = MSO_ANCHOR.MIDDLE
             cell.margin_left = cell.margin_right = Inches(0.08)
             paragraph = cell.text_frame.paragraphs[0]
-            paragraph.alignment = PP_ALIGN.LEFT if c == 0 else PP_ALIGN.CENTER
+            # The model/feature name column is the first one (last one in RTL decks).
+            name_column = cols - 1 if RTL else 0
+            set_paragraph_direction(paragraph, PP_ALIGN.LEFT if c == name_column else PP_ALIGN.CENTER)
             for run in paragraph.runs:
                 style_run(run, font_size, WHITE if r == 0 else DARK, bold=(r == 0 or r == highlight_row))
             cell.fill.solid()
@@ -603,6 +637,8 @@ def main():
     importance_rows = load_csv("permutation_importance.csv")
 
     prs = Presentation()
+    prs.core_properties.title = f"{TITLE}: {SUBTITLE}"
+    prs.core_properties.author = PRESENTER
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
 

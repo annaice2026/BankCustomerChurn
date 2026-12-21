@@ -76,3 +76,7 @@ The script reads every number and chart from `results/`. If a result file is mis
 - Full cross-validation comparison chart *[from results]*
 
 Each slide has speaker notes in the `.pptx` (View → Notes).
+
+## Persian version
+
+`python presentation/build_presentation_fa.py` creates `Bank_Customer_Churn_Presentation_FA.pptx`. It has the same 13 slides, with Persian text, a mirrored right-to-left layout, Persian digits and Persian speaker notes. Technical terms (Accuracy, Precision, Recall, F1, ROC-AUC, TP/FP/TN/FN, Pipeline) and the chart labels stay in English, as in the course slides. The title slide shows both آنا الهی and Anna Elahi.

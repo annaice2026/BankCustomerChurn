@@ -34,8 +34,10 @@ ml-project/
 │   └── project_report.md          academic-style report
 ├── presentation/
 │   ├── build_presentation.py      builds the .pptx from the real results
+│   ├── build_presentation_fa.py   builds the Persian (Farsi) version of the deck
 │   ├── SLIDES_OUTLINE.md          slide-by-slide text version of the deck
-│   └── Bank_Customer_Churn_Presentation.pptx   (created by build_presentation.py)
+│   ├── Bank_Customer_Churn_Presentation.pptx      (created by build_presentation.py)
+│   └── Bank_Customer_Churn_Presentation_FA.pptx   (Persian, created by build_presentation_fa.py)
 ├── requirements.txt
 └── README.md
 ```
@@ -86,6 +88,7 @@ Run all commands from the project root, with the virtual environment active.
 python src/eda.py                          # 1. explore the data  -> results/, results/figures/eda_*.png
 python src/train.py                        # 2. train, compare, select, test -> results/
 python presentation/build_presentation.py  # 3. build the PowerPoint from the real results
+python presentation/build_presentation_fa.py  # optional: Persian (Farsi) version of the deck
 ```
 
 Or work through the notebook, which runs the same steps with explanations:
@@ -110,6 +113,7 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/bank_churn_analysi
 | `results/figures/` | All charts (EDA, CV comparison, confusion matrix, ROC curve, ...) |
 | `results/best_model.joblib` | The trained pipeline (preprocessing + model) |
 | `presentation/Bank_Customer_Churn_Presentation.pptx` | The presentation, built from the real results |
+| `presentation/Bank_Customer_Churn_Presentation_FA.pptx` | The same presentation in Persian (right-to-left) |
 
 The random seed is `42` (`src/config.py`), so every run gives the same results.
 

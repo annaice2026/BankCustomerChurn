@@ -155,7 +155,10 @@ python src/check_setup.py                  # optional: check Python, packages an
 python src/eda.py                          # explore the data, save EDA charts
 python src/train.py                        # cross-validation, model selection, final test
 python presentation/build_presentation.py  # build the PowerPoint from the real results
+python presentation/build_presentation_fa.py  # optional: build the Persian (Farsi) version
 ```
+
+The Persian deck (`presentation/Bank_Customer_Churn_Presentation_FA.pptx`) has the same slides and numbers, laid out right to left. It uses the Tahoma font, which includes Persian letters and comes with Windows and macOS. To use another installed Persian font, such as B Nazanin or Vazirmatn, change `PERSIAN_FONT` at the top of `presentation/build_presentation_fa.py`. The charts are shared with the English deck, so their labels stay in English.
 
 `train.py` prints its progress as Steps 1-8 and ends with `Done.`
 
@@ -278,6 +281,7 @@ Everything is generated in `results/`. Nothing there is written by hand.
 - [ ] `python src/eda.py` and `python src/train.py` ran without errors. `train.py` printed `Metric self-check passed`.
 - [ ] `python presentation/build_presentation.py` printed `All result slides contain real results` and no `WARNING - placeholders`.
 - [ ] Open `presentation/Bank_Customer_Churn_Presentation.pptx` and check every slide. The title slide must say **Anna Elahi**.
+- [ ] If you present in Persian, run `python presentation/build_presentation_fa.py` and check `presentation/Bank_Customer_Churn_Presentation_FA.pptx` the same way, especially that the text reads right to left.
 - [ ] Compare the numbers on slides 9-11 with `results/results_summary.md`.
 - [ ] Copy the tables from `results/results_summary.md` into the Results section of `report/project_report.md`, and update the Discussion.
 - [ ] Open the course PDF and confirm the pages listed in `docs/COURSE_MATERIAL_CHECK.md`.
