@@ -345,13 +345,17 @@ def load_and_split():
     }
 
 
-def run_model_comparison(model_keys):
+def run_model_comparison(model_keys, data=None, show=False):
     """--model mode: CV and test-set results for the chosen model(s).
 
     Saves everything under results/compare/<key>/ and never touches the
-    official results in results/.
+    official results in results/. `data` lets the notebook pass the data it
+    has already loaded and split (the dictionary returned by load_and_split);
+    `show=True` also displays the charts in the notebook. Returns the summary
+    table (one row per model).
     """
-    data = load_and_split()
+    if data is None:
+        data = load_and_split()
     X_train, X_test, y_train, y_test = data["X_train"], data["X_test"], data["y_train"], data["y_test"]
     pipelines = build_model_pipelines(data["numeric_columns"], data["categorical_columns"])
 
@@ -379,11 +383,11 @@ def run_model_comparison(model_keys):
         print(f"  TN={metrics['tn']} FP={metrics['fp']} FN={metrics['fn']} TP={metrics['tp']}   "
               f"(caught {metrics['tp']} of {metrics['tp'] + metrics['fn']} churners)")
 
-        plot_confusion_matrix(y_test, y_pred, name, folder / "test_confusion_matrix.png")
-        plot_roc_curve(y_test, y_score, name, folder / "test_roc_curve.png")
+        plot_confusion_matrix(y_test, y_pred, name, folder / "test_confusion_matrix.png", show=show)
+        plot_roc_curve(y_test, y_score, name, folder / "test_roc_curve.png", show=show)
         importance_df = compute_permutation_importance(model, X_test, y_test)
         importance_df.to_csv(folder / "permutation_importance.csv", index=False)
-        plot_permutation_importance(importance_df, name, folder / "test_permutation_importance.png")
+        plot_permutation_importance(importance_df, name, folder / "test_permutation_importance.png", show=show)
         save_json({
             "model": name,
             "note": "Comparison mode: for learning only. The official model is chosen by cross-validation.",
@@ -396,8 +400,8 @@ def run_model_comparison(model_keys):
                      **{f"test_{m}": metrics[m] for m in METRIC_NAMES},
                      **{k: metrics[k] for k in ("tn", "fp", "fn", "tp")}})
 
+    table = pd.DataFrame(rows)
     if len(rows) > 1:
-        table = pd.DataFrame(rows)
         table.to_csv(COMPARE_DIR / "all_models.csv", index=False)
         print("\n=== All models: cross-validation F1 vs test-set scores ===")
         columns = ["cv_f1", "test_accuracy", "test_precision", "test_recall", "test_f1", "test_roc_auc"]
@@ -407,6 +411,7 @@ def run_model_comparison(model_keys):
 
     print("\nReminder: these test-set numbers are for learning. The official model is chosen by "
           "cross-validation only (results/model_selection.json); results/ was not changed.")
+    return table
 
 
 def parse_args(argv=None):

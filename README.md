@@ -100,6 +100,8 @@ To look at one algorithm on its own (cross-validation and test-set results, save
 python src/train.py --model svm   # keys: logistic, tree, knn, svm, mlp, all
 ```
 
+In the notebook, set `MODEL_TO_TRY` in the Setup cell to the same keys; section 17 then shows the results.
+
 Or work through the notebook, which runs the same steps with explanations:
 
 ```bash

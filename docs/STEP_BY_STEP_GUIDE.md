@@ -146,6 +146,8 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/bank_churn_analysi
 
 > In VS Code, open the `.ipynb` file, click **Select Kernel** at the top right and choose the `.venv` Python interpreter.
 
+**Trying a single algorithm in the notebook.** The notebook version of `--model` is the `MODEL_TO_TRY` setting in the Setup cell (section 1). Set it to `"logistic"`, `"tree"`, `"knn"`, `"svm"`, `"mlp"` or `"all"` and run all cells again. Section 17 then shows that model's cross-validation and test-set results with its charts, and saves them to `results/compare/` without changing the official results. With the default `None`, section 17 is skipped.
+
 ## 8. Run the Python scripts from the terminal
 
 The scripts do the same work as the notebook, without the explanations. Run them **from the project root** in this order:
