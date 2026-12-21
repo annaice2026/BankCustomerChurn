@@ -1,0 +1,23 @@
+{
+  "rows_missing_target_removed": 0,
+  "duplicate_rows_removed": 0,
+  "identifier_columns_removed": [
+    "RowNumber",
+    "CustomerId",
+    "Surname"
+  ],
+  "rows_after_cleaning": 10000,
+  "columns_after_cleaning": [
+    "CreditScore",
+    "Geography",
+    "Gender",
+    "Age",
+    "Tenure",
+    "Balance",
+    "NumOfProducts",
+    "HasCrCard",
+    "IsActiveMember",
+    "EstimatedSalary",
+    "Exited"
+  ]
+}

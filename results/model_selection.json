@@ -1,0 +1,19 @@
+{
+  "selected_model": "Decision Tree",
+  "selection_metric": "f1",
+  "tie_break_metric": "roc_auc",
+  "additional_models_eligible": false,
+  "ranking": [
+    "Decision Tree",
+    "SVM",
+    "KNN",
+    "Logistic Regression"
+  ],
+  "model_descriptions": {
+    "Logistic Regression": "Weighted sum of the features passed through a sigmoid curve to give a churn probability.",
+    "Decision Tree": "A flow-chart of yes/no questions about the features, learned from the data (max_depth=5).",
+    "KNN": "Looks at the 15 most similar customers and predicts the majority outcome among them.",
+    "SVM": "Finds the boundary with the widest margin between churners and stayers (RBF kernel).",
+    "Neural Network (MLP)": "Two hidden layers (32 and 16 neurons) of a multilayer perceptron (additional model)."
+  }
+}

@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Dataset: download it yourself from Kaggle (see dataset/README.md).
+# The CSV is not committed because of the Kaggle terms of use.
+dataset/*.csv
+dataset/*.zip
+
+# Course material provided by the teacher (do not redistribute)
+*.pdf
+
+# Office lock files
+~$*.pptx
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

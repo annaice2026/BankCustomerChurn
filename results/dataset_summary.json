@@ -1,0 +1,103 @@
+{
+  "rows": 10000,
+  "columns": 14,
+  "column_names": [
+    "RowNumber",
+    "CustomerId",
+    "Surname",
+    "CreditScore",
+    "Geography",
+    "Gender",
+    "Age",
+    "Tenure",
+    "Balance",
+    "NumOfProducts",
+    "HasCrCard",
+    "IsActiveMember",
+    "EstimatedSalary",
+    "Exited"
+  ],
+  "dtypes": {
+    "RowNumber": "int64",
+    "CustomerId": "int64",
+    "Surname": "str",
+    "CreditScore": "int64",
+    "Geography": "str",
+    "Gender": "str",
+    "Age": "int64",
+    "Tenure": "int64",
+    "Balance": "float64",
+    "NumOfProducts": "int64",
+    "HasCrCard": "int64",
+    "IsActiveMember": "int64",
+    "EstimatedSalary": "float64",
+    "Exited": "int64"
+  },
+  "missing_values_per_column": {},
+  "total_missing_values": 0,
+  "duplicate_rows": 0,
+  "duplicate_customer_ids": 0,
+  "schema_check": {
+    "expected_columns": [
+      "RowNumber",
+      "CustomerId",
+      "Surname",
+      "CreditScore",
+      "Geography",
+      "Gender",
+      "Age",
+      "Tenure",
+      "Balance",
+      "NumOfProducts",
+      "HasCrCard",
+      "IsActiveMember",
+      "EstimatedSalary",
+      "Exited"
+    ],
+    "actual_columns": [
+      "RowNumber",
+      "CustomerId",
+      "Surname",
+      "CreditScore",
+      "Geography",
+      "Gender",
+      "Age",
+      "Tenure",
+      "Balance",
+      "NumOfProducts",
+      "HasCrCard",
+      "IsActiveMember",
+      "EstimatedSalary",
+      "Exited"
+    ],
+    "missing_columns": [],
+    "extra_columns": [],
+    "matches_expected": true
+  },
+  "target": {
+    "counts": {
+      "0": 7963,
+      "1": 2037
+    },
+    "churn_rate": 0.2037
+  },
+  "suspicious_value_checks": [
+    "[OK] CreditScore: 0 rows outside the usual 300-900 credit-score range",
+    "[OK] Age: 0 rows with age below 18 or above 100",
+    "[OK] Tenure: 0 rows with negative tenure",
+    "[OK] Balance: 0 rows with a negative balance",
+    "[OK] EstimatedSalary: 0 rows with a salary of zero or less",
+    "[OK] NumOfProducts: 0 rows with fewer than 1 product",
+    "[OK] HasCrCard: 0 rows with a value other than 0 or 1",
+    "[OK] IsActiveMember: 0 rows with a value other than 0 or 1",
+    "[OK] Exited: 0 rows with a value other than 0 or 1",
+    "[INFO] Balance: 36.2% of customers have a balance of exactly 0. This is plausible (e.g. customers who only use a credit card), so the rows are kept."
+  ],
+  "potential_outliers": {
+    "CreditScore": 15,
+    "Age": 359,
+    "Tenure": 0,
+    "Balance": 0,
+    "EstimatedSalary": 0
+  }
+}

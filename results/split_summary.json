@@ -1,0 +1,25 @@
+{
+  "train_rows": 8000,
+  "test_rows": 2000,
+  "train_churners": 1630,
+  "test_churners": 407,
+  "train_churn_rate": 0.20375,
+  "test_churn_rate": 0.2035,
+  "test_size": 0.2,
+  "random_state": 42,
+  "stratified": true,
+  "numeric_columns": [
+    "CreditScore",
+    "Age",
+    "Tenure",
+    "Balance",
+    "NumOfProducts",
+    "HasCrCard",
+    "IsActiveMember",
+    "EstimatedSalary"
+  ],
+  "categorical_columns": [
+    "Geography",
+    "Gender"
+  ]
+}

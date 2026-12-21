@@ -1,0 +1,17 @@
+# Core data and machine-learning libraries
+pandas>=2.0
+numpy>=1.24
+scikit-learn>=1.3
+joblib>=1.3
+
+# Charts
+matplotlib>=3.7
+seaborn>=0.13
+
+# Jupyter Notebook (to open notebooks/bank_churn_analysis.ipynb)
+notebook>=7.0
+ipykernel>=6.25
+nbconvert>=7.0
+
+# PowerPoint generation (presentation/build_presentation.py); installs Pillow too
+python-pptx>=0.6.23
