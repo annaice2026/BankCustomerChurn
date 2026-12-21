@@ -284,6 +284,7 @@ Everything is generated in `results/`. Nothing there is written by hand.
 - [ ] If you present in Persian, run `python presentation/build_presentation_fa.py` and check `presentation/Bank_Customer_Churn_Presentation_FA.pptx` the same way, especially that the text reads right to left.
 - [ ] Compare the numbers on slides 9-11 with `results/results_summary.md`.
 - [ ] Copy the tables from `results/results_summary.md` into the Results section of `report/project_report.md`, and update the Discussion.
+- [ ] If you re-run the experiment and the numbers change, update the Persian report `report/project_report_fa.md` too. It is a hand translation and is not regenerated automatically.
 - [ ] Open the course PDF and confirm the pages listed in `docs/COURSE_MATERIAL_CHECK.md`.
 
 **Content you should be able to explain without notes**

@@ -32,7 +32,8 @@ ml-project/
 │   ├── STEP_BY_STEP_GUIDE.md      beginner guide: running and understanding the project
 │   └── COURSE_MATERIAL_CHECK.md   which topics were verified in the course slides
 ├── report/
-│   └── project_report.md          academic-style report
+│   ├── project_report.md          academic-style report
+│   └── project_report_fa.md       the same report in Persian
 ├── presentation/
 │   ├── build_presentation.py      builds the .pptx from the real results
 │   ├── build_presentation_fa.py   builds the Persian (Farsi) version of the deck
