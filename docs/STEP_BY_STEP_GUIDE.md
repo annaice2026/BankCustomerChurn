@@ -162,6 +162,16 @@ python presentation/build_presentation_fa.py  # optional: build the Persian (Far
 
 The Persian deck (`presentation/Bank_Customer_Churn_Presentation_FA.pptx`) has the same slides and numbers, laid out right to left. It uses the Tahoma font, which includes Persian letters and comes with Windows and macOS. To use another installed Persian font, such as B Nazanin or Vazirmatn, change `PERSIAN_FONT` at the top of `presentation/build_presentation_fa.py`. Its charts are redrawn with Persian titles, labels and digits by `src/charts_fa.py`, which the builder runs automatically, and saved to `results/figures_fa/`. Metric names such as Accuracy and Recall stay in English. To redraw only the Persian charts, run `python src/charts_fa.py`.
 
+The Persian deck has one extra backup slide (14) that compares all five models on the test set, using the numbers from `python src/train.py --model all`. The builder creates them automatically if needed. The slide says clearly that the official model was chosen by cross-validation and that the table is for learning; it is useful if someone asks "why not the SVM, it scored higher on the test set?".
+
+To build a separate **exploration deck** whose result slides (9-11) show another model, use `--model` with the same keys as `train.py`:
+
+```bash
+python presentation/build_presentation_fa.py --model svm   # creates Bank_Customer_Churn_Presentation_FA_svm.pptx
+```
+
+Every slide that shows that model carries an amber "exploration version - not the official selection" label, and the official deck is not changed. Exploration decks are git-ignored. Present the official deck; use exploration decks to study how the other models behave.
+
 `train.py` prints its progress as Steps 1-8 and ends with `Done.`
 
 ### Trying out a single algorithm

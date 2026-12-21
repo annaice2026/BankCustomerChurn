@@ -6,6 +6,18 @@ Run from the project root AFTER `python src/eda.py` and `python src/train.py`:
 
 Output: presentation/Bank_Customer_Churn_Presentation_FA.pptx
 
+Exploration decks (the presentation version of `train.py --model`):
+    python presentation/build_presentation_fa.py --model svm
+builds presentation/Bank_Customer_Churn_Presentation_FA_svm.pptx, whose
+result slides (9-11) show the chosen model instead of the official one. Every
+slide that shows it carries an amber "exploration" label, and the official
+deck is not changed. Keys: logistic, tree, knn, svm, mlp.
+
+Both decks end with a backup slide comparing all five models on the test
+set. Its numbers come from `python src/train.py --model all`
+(results/compare/), which this script runs automatically when the file is
+missing or older than the official results.
+
 This script reuses the drawing helpers of build_presentation.py and switches
 them to right-to-left (RTL) mode. Slide layouts are mirrored, so text and
 diagrams read from right to left. All numbers are read from results/, exactly
@@ -18,6 +30,9 @@ on Windows and macOS. If you prefer another installed Persian font (for
 example "B Nazanin" or "Vazirmatn"), change PERSIAN_FONT below.
 """
 
+import argparse
+import csv
+import json
 import sys
 
 from pptx import Presentation
@@ -27,12 +42,13 @@ from pptx.util import Inches
 
 import build_presentation as bp
 from build_presentation import (
-    AMBER_LINE, BLUE, DARK, GREY, LIGHT, LIGHT_TEAL, NAVY, ORANGE, TEAL, WHITE,
+    AMBER_FILL, AMBER_LINE, BLUE, DARK, GREY, LIGHT, LIGHT_TEAL, NAVY, ORANGE, TEAL, WHITE,
     add_arrow, add_box, add_stat_card, add_table, add_text,
 )
 
 sys.path.insert(0, str(bp.PROJECT_ROOT / "src"))
 import charts_fa  # noqa: E402  (needs the src/ folder on the import path)
+import train  # noqa: E402
 
 PERSIAN_FONT = "Tahoma"
 OUTPUT_PATH = bp.PROJECT_ROOT / "presentation" / "Bank_Customer_Churn_Presentation_FA.pptx"
@@ -79,6 +95,12 @@ def image_or_placeholder(slide, filename, x, y, w, h, what):
         bp.image_or_placeholder(slide, filename, x, y, w, h, what)
 
 
+def add_explore_banner(slide, model_name):
+    """Amber label on every slide of an exploration deck that shows the explored model."""
+    add_box(slide, 0.6, 0.42, 4.6, 0.5, fill=AMBER_FILL, line=AMBER_LINE, shape=MSO_SHAPE.ROUNDED_RECTANGLE, items=[
+        {"text": f"نسخهٔ کاوش: {model_fa(model_name)} - انتخاب رسمی نیست", "size": 12, "bold": True, "color": "9A6B00"}])
+
+
 def model_fa(name):
     return MODEL_NAMES_FA.get(name, name)
 
@@ -99,7 +121,7 @@ def new_content_slide(prs, title, number, notes=""):
 # ---------------------------------------------------------------------------
 # Slides
 # ---------------------------------------------------------------------------
-def slide_title(prs):
+def slide_title(prs, explore_name=None, official_name=None):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_box(slide, 0, 0, 13.333, 7.5, fill=NAVY)
     add_box(slide, -1.5, -1.2, 5.2, 5.2, fill="13406B", shape=MSO_SHAPE.OVAL)
@@ -114,6 +136,11 @@ def slide_title(prs):
     add_text(slide, 2.6, 4.45, 9.6, 0.6, [{"text": "پروژهٔ درس یادگیری ماشین", "size": 18, "color": "C7D2E0"}])
     add_text(slide, 2.6, 5.3, 9.6, 0.7, [{"text": f"ارائه‌دهنده: {PRESENTER_FA} ({bp.PRESENTER})",
                                           "size": 24, "bold": True, "color": WHITE}])
+    if explore_name:
+        add_box(slide, 2.6, 6.2, 9.6, 0.75, fill=AMBER_FILL, line=AMBER_LINE, shape=MSO_SHAPE.ROUNDED_RECTANGLE, items=[
+            {"text": f"نسخهٔ کاوش برای یادگیری: نتایج مدل {model_fa(explore_name)}. مدل رسمی پروژه "
+                     f"{model_fa(official_name)} است که با اعتبارسنجی متقابل انتخاب شد.", "size": 14, "bold": True,
+             "color": "9A6B00"}])
     slide.notes_slide.notes_text_frame.text = (
         "سلام، من آنا الهی هستم. موضوع پروژهٔ من پیش‌بینی مشتریانی است که احتمال دارد بانک را ترک کنند، "
         "و مقایسهٔ چند الگوریتم یادگیری ماشین برای این کار."
@@ -362,9 +389,11 @@ def slide_metrics(prs):
     ], size=16, space_after=9)
 
 
-def slide_results(prs, cv_rows, selection, test_metrics):
+def slide_results(prs, cv_rows, selection, test_metrics, explore_name=None):
     slide = new_content_slide(prs, "نتایج مقایسهٔ مدل‌ها", 9,
                               "امتیازهای اعتبارسنجی متقابل روی دادهٔ آموزش (میانگین ± انحراف معیار در ۵ بخش).")
+    if explore_name:
+        add_explore_banner(slide, explore_name)
     keys = ["accuracy", "precision", "recall", "f1", "roc_auc"]
     if not cv_rows:
         bp.add_placeholder(slide, 0.6, 1.5, 12.1, 4.0, "Cross-validation comparison table (results/cv_results.csv)")
@@ -376,11 +405,15 @@ def slide_results(prs, cv_rows, selection, test_metrics):
             name = model_fa(row["model"]) + (" (اضافی)" if row.get("additional_model") == "True" else "")
             values = [f"{fa_num(row[k + '_mean'])} ± {fa_num(row[k + '_std'])}" for k in reversed(keys)]
             data.append(values + [name])
-            if row["model"] == best:
+            if row["model"] == (explore_name or best):
                 highlight = index
         add_table(slide, data, 0.6, 1.45, 12.1, 0.5 * len(data), col_widths=[1.8, 1.8, 1.8, 1.8, 1.8, 3.1],
                   font_size=12, highlight_row=highlight)
-        if best:
+        if explore_name:
+            add_text(slide, 0.6, 1.6 + 0.5 * len(data), 12.1, 0.5, [
+                {"text": f"مدل بررسی‌شده در این نسخه: {model_fa(explore_name)}. انتخاب رسمی: {model_fa(best)} "
+                         "(بیشترین میانگین F1 در اعتبارسنجی متقابل)", "bold": True, "color": "9A6B00", "size": 15}])
+        elif best:
             suffix = ")" if selection.get("additional_models_eligible") else " در میان ۴ الگوریتم اصلی)"
             add_text(slide, 0.6, 1.6 + 0.5 * len(data), 12.1, 0.5, [
                 {"text": f"مدل انتخاب‌شده: {model_fa(best)} (بیشترین میانگین F1{suffix}",
@@ -397,10 +430,16 @@ def slide_results(prs, cv_rows, selection, test_metrics):
         bp.add_placeholder(slide, 0.6, 5.0, 12.1, 1.75, "Test-set metrics of the selected model (results/test_metrics.json)")
 
 
-def slide_confusion(prs, test_metrics):
+def slide_confusion(prs, test_metrics, explore_name=None, chart_path=None):
     slide = new_content_slide(prs, "ماتریس درهم‌ریختگی و تفسیر آن", 10,
                               "سطرها = آنچه واقعاً اتفاق افتاد، ستون‌ها = پیش‌بینی مدل.")
-    image_or_placeholder(slide, "test_confusion_matrix.png", 0.5, 1.4, 5.8, 5.4, "Confusion matrix of the selected model")
+    if explore_name:
+        add_explore_banner(slide, explore_name)
+    if chart_path and chart_path.exists():
+        bp.add_image_fit(slide, chart_path, 0.5, 1.4, 5.8, 5.4)
+    else:
+        image_or_placeholder(slide, "test_confusion_matrix.png", 0.5, 1.4, 5.8, 5.4,
+                             "Confusion matrix of the selected model")
     if not test_metrics:
         bp.add_placeholder(slide, 6.6, 1.5, 6.1, 5.0, "Interpretation of TP, FP, TN, FN from the real test predictions")
         return
@@ -424,11 +463,22 @@ def slide_confusion(prs, test_metrics):
     ], size=14, space_after=8)
 
 
-def slide_discussion(prs, cv_rows, selection, test_metrics, depth_rows, importance_rows):
+def slide_discussion(prs, cv_rows, selection, test_metrics, depth_rows, importance_rows, explore_name=None):
     slide = new_content_slide(prs, "بحث، محدودیت‌ها و نتیجه‌گیری", 11,
                               "یافته‌ها مستقیماً از فایل‌های نتایج تولیدشده خوانده شده‌اند.")
     findings = []
-    if cv_rows and selection and test_metrics:
+    if explore_name:
+        add_explore_banner(slide, explore_name)
+    if explore_name and cv_rows and selection and test_metrics:
+        row = next(r for r in cv_rows if r["model"] == explore_name)
+        cv_f1, test_f1 = float(row["f1_mean"]), test_metrics["f1"]
+        findings.append(f"این نسخه {model_fa(explore_name)} را بررسی می‌کند؛ مدل رسمی "
+                        f"{model_fa(selection['selected_model'])} است که با اعتبارسنجی متقابل انتخاب شد.")
+        findings.append(f"{model_fa(explore_name)}: F1 اعتبارسنجی متقابل {fa_num(cv_f1)} و F1 آزمون "
+                        f"{fa_num(test_f1)} (اختلاف {fa_num(abs(test_f1 - cv_f1))}).")
+        findings.append(f"روی دادهٔ آزمون: Recall برابر {fa_num(test_metrics['recall'])} و Precision برابر "
+                        f"{fa_num(test_metrics['precision'])}.")
+    elif cv_rows and selection and test_metrics:
         best = selection["selected_model"]
         best_row = next(row for row in cv_rows if row["model"] == best)
         cv_f1, test_f1 = float(best_row["f1_mean"]), test_metrics["f1"]
@@ -507,7 +557,64 @@ def slide_appendix(prs):
     image_or_placeholder(slide, "cv_model_comparison.png", 0.5, 1.45, 6.3, 5.3, "Cross-validation comparison chart")
 
 
-def main():
+def slide_all_models(prs, compare_rows, selection, number):
+    """Backup slide: every model's CV F1 and test-set scores (from train.py --model all)."""
+    slide = new_content_slide(prs, "پیوست: همهٔ مدل‌ها روی دادهٔ آزمون (برای یادگیری)", number,
+                              "این جدول فقط برای یادگیری است. مدل رسمی با اعتبارسنجی متقابل انتخاب شد، نه با دادهٔ آزمون.")
+    if not compare_rows:
+        bp.add_placeholder(slide, 0.6, 1.5, 12.1, 4.0, "All-models comparison (python src/train.py --model all)")
+        return
+    official = selection["selected_model"] if selection else None
+    header = ["ROC-AUC آزمون", "F1 آزمون", "Recall آزمون", "Precision آزمون", "Accuracy آزمون",
+              "F1 اعتبارسنجی", "مدل"]
+    keys = ["test_roc_auc", "test_f1", "test_recall", "test_precision", "test_accuracy", "cv_f1"]
+    data, highlight = [header], None
+    for index, row in enumerate(compare_rows, start=1):
+        data.append([fa_num(row[k]) for k in keys] + [model_fa(row["model"])])
+        if row["model"] == official:
+            highlight = index
+    add_table(slide, data, 0.6, 1.45, 12.1, 0.5 * len(data),
+              col_widths=[1.55, 1.45, 1.55, 1.7, 1.7, 1.55, 2.6], font_size=12, highlight_row=highlight)
+    best_cv = max(compare_rows, key=lambda r: float(r["cv_f1"]))
+    best_test = max(compare_rows, key=lambda r: float(r["test_f1"]))
+    lines = [
+        {"text": f"بیشترین F1 اعتبارسنجی: {model_fa(best_cv['model'])} ({fa_num(best_cv['cv_f1'])})؛ "
+                 f"بیشترین F1 آزمون: {model_fa(best_test['model'])} ({fa_num(best_test['test_f1'])}).", "bullet": True},
+    ]
+    if best_cv["model"] != best_test["model"]:
+        lines.append({"text": "ترتیب مدل‌ها روی دادهٔ آزمون با اعتبارسنجی متقابل فرق دارد: روی یک مجموعهٔ ۲٬۰۰۰ نفری، "
+                              "تفاوت‌های کوچک ممکن است به‌طور تصادفی جابه‌جا شوند.", "bullet": True})
+    lines.append({"text": f"به همین دلیل مدل رسمی ({model_fa(official)}) فقط با اعتبارسنجی متقابل انتخاب شد و "
+                          "دادهٔ آزمون فقط یک بار برای تأیید آن به کار رفت.", "bullet": True, "bold": True,
+                  "color": NAVY})
+    lines.append({"text": "ساخت دوبارهٔ این جدول:", "size": 12, "color": GREY, "space_after": 0})
+    lines.append({"text": "python src/train.py --model all", "size": 12, "color": GREY, "rtl": False})
+    add_text(slide, 0.6, 1.65 + 0.5 * len(data), 12.1, 2.4, lines, size=14, space_after=6)
+
+
+def ensure_model_comparison():
+    """Return the rows of results/compare/all_models.csv, creating or refreshing it if needed."""
+    path = train.COMPARE_DIR / "all_models.csv"
+    official = bp.RESULTS_DIR / "test_metrics.json"
+    if not path.exists() or (official.exists() and official.stat().st_mtime > path.stat().st_mtime):
+        print("Creating the all-models comparison (same as: python src/train.py --model all) ...")
+        train.run_model_comparison(list(train.MODEL_KEYS))
+    with open(path, newline="", encoding="utf-8") as file:
+        return list(csv.DictReader(file))
+
+
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description="Build the Persian (Farsi) presentation.")
+    parser.add_argument(
+        "--model", choices=list(train.MODEL_KEYS),
+        help="Build a separate EXPLORATION deck whose result slides show this model "
+             "(logistic, tree, knn, svm or mlp). The official Persian deck is not changed.",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_args(argv)
     # Switch the shared helpers to right-to-left Persian mode.
     bp.RTL = True
     bp.FONT = PERSIAN_FONT
@@ -527,6 +634,32 @@ def main():
     depth_rows = bp.load_csv("decision_tree_depth_curve.csv")
     importance_rows = bp.load_csv("permutation_importance.csv")
 
+    try:
+        compare_rows = ensure_model_comparison()
+    except Exception as error:  # e.g. the dataset CSV is missing
+        print(f"WARNING - the all-models comparison could not be created ({error}).")
+        compare_rows = None
+
+    official_name = selection["selected_model"] if selection else None
+    explore_name, confusion_chart, output_path = None, None, OUTPUT_PATH
+    if args.model:
+        explore_name = train.MODEL_KEYS[args.model]
+        if explore_name == official_name:
+            print(f"'{args.model}' is the officially selected model, so the official deck is built.")
+            explore_name = None
+        else:
+            folder = train.COMPARE_DIR / args.model
+            if not (folder / "metrics.json").exists():
+                train.run_model_comparison([args.model])
+            explored = json.loads((folder / "metrics.json").read_text(encoding="utf-8"))
+            test_metrics = {"model": explore_name, **explored["test"]}
+            with open(folder / "permutation_importance.csv", newline="", encoding="utf-8") as file:
+                importance_rows = list(csv.DictReader(file))
+            confusion_chart = folder / "figures_fa" / "test_confusion_matrix.png"
+            confusion_chart.parent.mkdir(parents=True, exist_ok=True)
+            charts_fa.plot_confusion_matrix_fa(test_metrics, confusion_chart)
+            output_path = OUTPUT_PATH.with_name(f"{OUTPUT_PATH.stem}_{args.model}.pptx")
+
     prs = Presentation()
     prs.core_properties.title = TITLE_FA
     prs.core_properties.author = bp.PRESENTER
@@ -534,7 +667,7 @@ def main():
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
 
-    slide_title(prs)
+    slide_title(prs, explore_name, official_name)
     slide_introduction(prs)
     slide_objective(prs)
     slide_dataset(prs, dataset_summary)
@@ -542,15 +675,18 @@ def main():
     slide_algorithms(prs)
     slide_experiment(prs, split_summary)
     slide_metrics(prs)
-    slide_results(prs, cv_rows, selection, test_metrics)
-    slide_confusion(prs, test_metrics)
-    slide_discussion(prs, cv_rows, selection, test_metrics, depth_rows, importance_rows)
+    slide_results(prs, cv_rows, selection, test_metrics, explore_name)
+    slide_confusion(prs, test_metrics, explore_name, confusion_chart)
+    slide_discussion(prs, cv_rows, selection, test_metrics, depth_rows, importance_rows, explore_name)
     slide_thanks(prs)
     slide_appendix(prs)
+    slide_all_models(prs, compare_rows, selection, 14)
 
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    prs.save(OUTPUT_PATH)
-    print(f"Saved {OUTPUT_PATH.relative_to(bp.PROJECT_ROOT)} with {len(prs.slides)} slides.")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    prs.save(output_path)
+    print(f"Saved {output_path.relative_to(bp.PROJECT_ROOT)} with {len(prs.slides)} slides.")
+    if explore_name:
+        print(f"This is an EXPLORATION deck for {explore_name}; the official deck {OUTPUT_PATH.name} was not changed.")
     if bp.placeholders_used:
         print("WARNING - placeholders were used because these results are missing:")
         for item in bp.placeholders_used:

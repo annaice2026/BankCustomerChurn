@@ -15,6 +15,7 @@ dataset/*.zip
 
 # Exploratory output of `python src/train.py --model ...` (not official results)
 results/compare/
+presentation/Bank_Customer_Churn_Presentation_FA_*.pptx
 
 # Course material provided by the teacher (do not redistribute)
 *.pdf

@@ -79,4 +79,8 @@ Each slide has speaker notes in the `.pptx` (View → Notes).
 
 ## Persian version
 
-`python presentation/build_presentation_fa.py` creates `Bank_Customer_Churn_Presentation_FA.pptx`. It has the same 13 slides, with Persian text, a mirrored right-to-left layout, Persian digits and Persian speaker notes. The charts are Persian versions (titles, labels, digits) drawn by `src/charts_fa.py` into `results/figures_fa/`. Technical terms (Accuracy, Precision, Recall, F1, ROC-AUC, TP/FP/TN/FN, Pipeline) stay in English, as in the course slides. The title slide shows both آنا الهی and Anna Elahi.
+`python presentation/build_presentation_fa.py` creates `Bank_Customer_Churn_Presentation_FA.pptx`. It has the same 13 slides plus a backup slide 14, with Persian text, a mirrored right-to-left layout, Persian digits and Persian speaker notes. The charts are Persian versions (titles, labels, digits) drawn by `src/charts_fa.py` into `results/figures_fa/`. Technical terms (Accuracy, Precision, Recall, F1, ROC-AUC, TP/FP/TN/FN, Pipeline) stay in English, as in the course slides. The title slide shows both آنا الهی and Anna Elahi.
+
+**Slide 14 (Persian deck only) - Appendix: all models on the test set (for learning).** A table of every model's cross-validation F1 and test-set Accuracy, Precision, Recall, F1 and ROC-AUC, from `python src/train.py --model all`, with the official model highlighted. The text points out that the best model on the test set differs from the best in cross-validation, and that this is why the official model is chosen by cross-validation only.
+
+`python presentation/build_presentation_fa.py --model <key>` (keys: logistic, tree, knn, svm, mlp) builds a separate exploration deck, `Bank_Customer_Churn_Presentation_FA_<key>.pptx`, whose slides 9-11 show that model. The title slide and slides 9-11 carry an amber "exploration version - not the official selection" label, and the official deck is not changed.

@@ -92,6 +92,7 @@ python src/eda.py                          # 1. explore the data  -> results/, r
 python src/train.py                        # 2. train, compare, select, test -> results/
 python presentation/build_presentation.py  # 3. build the PowerPoint from the real results
 python presentation/build_presentation_fa.py  # optional: Persian (Farsi) version of the deck
+python presentation/build_presentation_fa.py --model svm  # optional: Persian exploration deck for one model
 ```
 
 To look at one algorithm on its own (cross-validation and test-set results, saved to `results/compare/` without changing the official results):
@@ -124,7 +125,7 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/bank_churn_analysi
 | `results/figures/` | All charts (EDA, CV comparison, confusion matrix, ROC curve, ...) |
 | `results/best_model.joblib` | The trained pipeline (preprocessing + model) |
 | `presentation/Bank_Customer_Churn_Presentation.pptx` | The presentation, built from the real results |
-| `presentation/Bank_Customer_Churn_Presentation_FA.pptx` | The same presentation in Persian (right-to-left) |
+| `presentation/Bank_Customer_Churn_Presentation_FA.pptx` | The same presentation in Persian (right-to-left), plus a backup slide comparing all models on the test set |
 | `results/figures_fa/` | Persian versions of the charts used in the Persian deck |
 
 The random seed is `42` (`src/config.py`), so every run gives the same results.
