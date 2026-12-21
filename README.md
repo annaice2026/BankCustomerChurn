@@ -94,6 +94,12 @@ python presentation/build_presentation.py  # 3. build the PowerPoint from the re
 python presentation/build_presentation_fa.py  # optional: Persian (Farsi) version of the deck
 ```
 
+To look at one algorithm on its own (cross-validation and test-set results, saved to `results/compare/` without changing the official results):
+
+```bash
+python src/train.py --model svm   # keys: logistic, tree, knn, svm, mlp, all
+```
+
 Or work through the notebook, which runs the same steps with explanations:
 
 ```bash

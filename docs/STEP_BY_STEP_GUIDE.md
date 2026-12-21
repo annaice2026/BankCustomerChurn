@@ -162,6 +162,19 @@ The Persian deck (`presentation/Bank_Customer_Churn_Presentation_FA.pptx`) has t
 
 `train.py` prints its progress as Steps 1-8 and ends with `Done.`
 
+### Trying out a single algorithm
+
+To see how one algorithm does on its own, including on the test set, use `--model`:
+
+```bash
+python src/train.py --model svm    # one model
+python src/train.py --model all    # every model, side by side
+```
+
+The keys are `logistic` (Logistic Regression), `tree` (Decision Tree), `knn` (KNN), `svm` (SVM) and `mlp` (Neural Network). For each model it prints the cross-validation scores, the test-set scores and TP/FP/TN/FN, and saves the metrics, confusion matrix, ROC curve and feature importance to `results/compare/<key>/`. With `all`, a summary table is also saved to `results/compare/all_models.csv`.
+
+This mode **never changes the official results** in `results/`, so the report and presentations are not affected. It is for learning: picking the final model *because* of its test-set score would make that score look better than it really is (see section 11). The official model is still chosen by cross-validation. `results/compare/` is git-ignored.
+
 ## 9. The preprocessing steps and why they are needed
 
 | Step | What happens | Why |

@@ -13,6 +13,9 @@ env/
 dataset/*.csv
 dataset/*.zip
 
+# Exploratory output of `python src/train.py --model ...` (not official results)
+results/compare/
+
 # Course material provided by the teacher (do not redistribute)
 *.pdf
 

@@ -2,10 +2,14 @@
 Train, compare and evaluate the churn classifiers.
 
 Run from the project root:
-    python src/train.py
+    python src/train.py                 # the full experiment (official results)
+    python src/train.py --model svm     # look at ONE model on the test set
+    python src/train.py --model all     # look at EVERY model on the test set
 
-Experimental design
--------------------
+Model keys for --model: logistic, tree, knn, svm, mlp, all
+
+Experimental design (full experiment, no --model)
+-------------------------------------------------
 1. Clean the data (remove duplicates and identifier columns).
 2. Stratified 80/20 train-test split with a fixed random seed. The test set is
    then locked away until the very end.
@@ -18,8 +22,19 @@ Experimental design
 5. Re-fit the chosen model on the whole training set and evaluate it ONCE on
    the untouched test set.
 6. Save the metrics, charts and the trained model to results/.
+
+Model comparison mode (--model)
+-------------------------------
+Uses exactly the same data, split, folds and preprocessing, but trains the
+model(s) you name and shows their cross-validation AND test-set results.
+Everything is saved under results/compare/, so the official results in
+results/ (and the report and presentations built from them) do not change.
+This mode is for learning. Choosing the final model by its test-set score
+would make that score look better than it really is, so the official choice
+is still made by cross-validation only.
 """
 
+import argparse
 import json
 import time
 import warnings
@@ -68,6 +83,16 @@ from preprocessing import (
 
 NEURAL_NETWORK_NAME = "Neural Network (MLP)"
 ADDITIONAL_MODELS = {NEURAL_NETWORK_NAME}
+
+# Short keys for the --model option -> full model names.
+MODEL_KEYS = {
+    "logistic": "Logistic Regression",
+    "tree": "Decision Tree",
+    "knn": "KNN",
+    "svm": "SVM",
+    "mlp": NEURAL_NETWORK_NAME,
+}
+COMPARE_DIR = config.RESULTS_DIR / "compare"
 
 # Short, beginner-friendly descriptions (also used by the presentation).
 MODEL_DESCRIPTIONS = {
@@ -290,10 +315,8 @@ def save_json(data, path):
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
-def main():
-    config.ensure_output_dirs()
-    results, figures = config.RESULTS_DIR, config.FIGURES_DIR
-
+def load_and_split():
+    """Steps 1-2, shared by both modes: load, clean and split the data."""
     print("Step 1 - Load and clean the data")
     try:
         raw_df = load_dataset()
@@ -315,6 +338,112 @@ def main():
           f"Test: {split_summary['test_rows']} rows ({split_summary['test_churn_rate']:.2%} churn)")
     print(f"  Numerical features: {numeric_columns}")
     print(f"  Categorical features (one-hot encoded): {categorical_columns}")
+    return {
+        "X_train": X_train, "X_test": X_test, "y_train": y_train, "y_test": y_test,
+        "numeric_columns": numeric_columns, "categorical_columns": categorical_columns,
+        "cleaning_info": cleaning_info, "split_summary": split_summary,
+    }
+
+
+def run_model_comparison(model_keys):
+    """--model mode: CV and test-set results for the chosen model(s).
+
+    Saves everything under results/compare/<key>/ and never touches the
+    official results in results/.
+    """
+    data = load_and_split()
+    X_train, X_test, y_train, y_test = data["X_train"], data["X_test"], data["y_train"], data["y_test"]
+    pipelines = build_model_pipelines(data["numeric_columns"], data["categorical_columns"])
+
+    missing = [key for key in model_keys if MODEL_KEYS[key] not in pipelines]
+    if missing:
+        print(f"The model(s) {missing} are switched off in src/config.py (INCLUDE_NEURAL_NETWORK).")
+        raise SystemExit(1)
+
+    rows = []
+    for key in model_keys:
+        name = MODEL_KEYS[key]
+        folder = COMPARE_DIR / key
+        folder.mkdir(parents=True, exist_ok=True)
+        print(f"\n=== {name} ===")
+
+        cv_summary, _ = run_cross_validation({name: pipelines[name]}, X_train, y_train, verbose=False)
+        cv = cv_summary.iloc[0]
+        model, metrics, y_pred, y_score = fit_and_evaluate_on_test(pipelines[name], X_train, y_train, X_test, y_test)
+        verify_metrics_against_confusion_matrix(metrics)
+
+        print(f"  Cross-validation (training set, {config.N_SPLITS} folds): "
+              f"F1 {cv['f1_mean']:.3f} ± {cv['f1_std']:.3f}   ROC-AUC {cv['roc_auc_mean']:.3f}")
+        print(f"  Test set ({metrics['n_samples']} customers):  " + "  ".join(
+            f"{METRIC_LABELS[m]} {format_metric(metrics[m])}" for m in METRIC_NAMES))
+        print(f"  TN={metrics['tn']} FP={metrics['fp']} FN={metrics['fn']} TP={metrics['tp']}   "
+              f"(caught {metrics['tp']} of {metrics['tp'] + metrics['fn']} churners)")
+
+        plot_confusion_matrix(y_test, y_pred, name, folder / "test_confusion_matrix.png")
+        plot_roc_curve(y_test, y_score, name, folder / "test_roc_curve.png")
+        importance_df = compute_permutation_importance(model, X_test, y_test)
+        importance_df.to_csv(folder / "permutation_importance.csv", index=False)
+        plot_permutation_importance(importance_df, name, folder / "test_permutation_importance.png")
+        save_json({
+            "model": name,
+            "note": "Comparison mode: for learning only. The official model is chosen by cross-validation.",
+            "cv": {m: {"mean": float(cv[f"{m}_mean"]), "std": float(cv[f"{m}_std"])} for m in METRIC_NAMES},
+            "test": metrics,
+        }, folder / "metrics.json")
+        print(f"  Saved to {folder.relative_to(config.PROJECT_ROOT)}/")
+
+        rows.append({"model": name, **{f"cv_{m}": float(cv[f"{m}_mean"]) for m in METRIC_NAMES},
+                     **{f"test_{m}": metrics[m] for m in METRIC_NAMES},
+                     **{k: metrics[k] for k in ("tn", "fp", "fn", "tp")}})
+
+    if len(rows) > 1:
+        table = pd.DataFrame(rows)
+        table.to_csv(COMPARE_DIR / "all_models.csv", index=False)
+        print("\n=== All models: cross-validation F1 vs test-set scores ===")
+        columns = ["cv_f1", "test_accuracy", "test_precision", "test_recall", "test_f1", "test_roc_auc"]
+        print(table[["model"] + columns].to_string(
+            index=False, formatters={column: format_metric for column in columns}))
+        print(f"Saved to {(COMPARE_DIR / 'all_models.csv').relative_to(config.PROJECT_ROOT)}")
+
+    print("\nReminder: these test-set numbers are for learning. The official model is chosen by "
+          "cross-validation only (results/model_selection.json); results/ was not changed.")
+
+
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Train and evaluate the bank churn classifiers.",
+        epilog="Without --model the full experiment runs and writes the official results to results/.",
+    )
+    parser.add_argument(
+        "--model",
+        choices=list(MODEL_KEYS) + ["all"],
+        help="Train only this model (or 'all') and show its cross-validation and test-set results. "
+             "Results go to results/compare/ and the official results are not changed. "
+             "Keys: logistic = Logistic Regression, tree = Decision Tree, knn = KNN, svm = SVM, "
+             "mlp = Neural Network (MLP).",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    if args.model is None:
+        run_full_experiment()
+    elif args.model == "all":
+        run_model_comparison(list(MODEL_KEYS))
+    else:
+        run_model_comparison([args.model])
+
+
+def run_full_experiment():
+    """The official experiment: compare all models, select by CV, test once."""
+    config.ensure_output_dirs()
+    results, figures = config.RESULTS_DIR, config.FIGURES_DIR
+
+    data = load_and_split()
+    X_train, X_test, y_train, y_test = data["X_train"], data["X_test"], data["y_train"], data["y_test"]
+    numeric_columns, categorical_columns = data["numeric_columns"], data["categorical_columns"]
+    cleaning_info, split_summary = data["cleaning_info"], data["split_summary"]
 
     print(f"Step 3 - Stratified {config.N_SPLITS}-fold cross-validation on the training set")
     pipelines = build_model_pipelines(numeric_columns, categorical_columns)
